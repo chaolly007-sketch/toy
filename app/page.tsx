@@ -4,6 +4,7 @@ import { WorkingDocumentProvider } from "@/components/regdoc/working-document-pr
 import { useWorkingDocument } from "@/hooks/use-working-document";
 import { UploadDropzone } from "@/components/regdoc/upload-dropzone";
 import { SourceColumn } from "@/components/regdoc/source-column";
+import { TargetColumn } from "@/components/regdoc/target-column";
 import { ExtractionSummaryBar } from "@/components/regdoc/extraction-summary";
 
 function RegDocScreen() {
@@ -20,7 +21,10 @@ function RegDocScreen() {
   return (
     <main className="mx-auto max-w-7xl space-y-4 p-6">
       <ExtractionSummaryBar summary={document.extractionSummary} />
-      <SourceColumn document={document} />
+      <div className="grid grid-cols-2 gap-4">
+        <SourceColumn document={document} />
+        <TargetColumn document={document} />
+      </div>
     </main>
   );
 }

@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import { WorkingDocumentContext, type WorkingDocumentState } from "@/hooks/use-working-document";
 import { extractPdf } from "@/services/pdf-extractor";
+import { translateSections } from "@/services/translator";
 import type { ExtractionErrorReason, RegDocument } from "@/types/regdoc";
 
 export function WorkingDocumentProvider({ children }: { children: React.ReactNode }) {
@@ -21,7 +22,7 @@ export function WorkingDocumentProvider({ children }: { children: React.ReactNod
       return;
     }
 
-    setDocument({
+    const newDocument: RegDocument = {
       id: crypto.randomUUID(),
       fileName: result.document.fileName,
       status: "draft",
@@ -31,8 +32,14 @@ export function WorkingDocumentProvider({ children }: { children: React.ReactNod
       extractionSummary: result.document.extractionSummary,
       createdAt: Date.now(),
       approvedAt: null,
-    });
+    };
+    setDocument(newDocument);
     setStatus("idle");
+
+    const translatedSections = await translateSections(newDocument.sections);
+    setDocument((current) =>
+      current && current.id === newDocument.id ? { ...current, sections: translatedSections } : current
+    );
   };
 
   const value = useMemo<WorkingDocumentState>(
