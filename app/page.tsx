@@ -10,6 +10,7 @@ import { TargetColumn } from "@/components/regdoc/target-column";
 import { ExtractionSummaryBar } from "@/components/regdoc/extraction-summary";
 import { ApproveDialog } from "@/components/regdoc/approve-dialog";
 import { ArchiveList } from "@/components/regdoc/archive-list";
+import { ArchiveSidebar } from "@/components/regdoc/archive-sidebar";
 import { Button } from "@/components/ui/button";
 import { countUntranslated } from "@/lib/translation-status";
 
@@ -26,9 +27,12 @@ function RegDocScreen() {
 
   if (!document) {
     return (
-      <main className="mx-auto max-w-6xl space-y-8 p-6">
-        <UploadDropzone />
-        <ArchiveList documents={archivedDocuments} />
+      <main className="mx-auto flex max-w-6xl gap-6 p-6">
+        <ArchiveSidebar documents={archivedDocuments} />
+        <div className="flex-1 space-y-8">
+          <UploadDropzone />
+          <ArchiveList documents={archivedDocuments} />
+        </div>
       </main>
     );
   }
