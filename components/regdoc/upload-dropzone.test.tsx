@@ -8,7 +8,14 @@ function renderWithState(overrides: Partial<WorkingDocumentState>) {
     status: "idle",
     document: null,
     error: null,
+    hasHydrated: true,
+    archivedDocuments: [],
     uploadFile: vi.fn(),
+    retrySection: vi.fn(),
+    setSectionKorean: vi.fn(),
+    approveDocument: vi.fn(),
+    resetWorkingDocument: vi.fn(),
+    unapproveDocument: vi.fn(),
     ...overrides,
   };
   return render(

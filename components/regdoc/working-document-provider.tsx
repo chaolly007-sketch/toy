@@ -103,17 +103,26 @@ export function WorkingDocumentProvider({ children }: { children: React.ReactNod
   };
 
   const approveDocument = async (tags: DocumentTags) => {
-    if (!document) return;
+    if (!document) return { ok: false as const };
     const approved: RegDocument = {
       ...document,
       status: "approved",
       tags,
       approvedAt: Date.now(),
     };
-    await saveApprovedDocument(approved);
-    await clearWorkingDocument();
+    try {
+      // Durable in the new location before removing from the old one — if
+      // clearWorkingDocument throws, the document still exists (as a draft),
+      // never silently vanishing from both places.
+      await saveApprovedDocument(approved);
+      await clearWorkingDocument();
+    } catch (err) {
+      console.error("approveDocument failed", err);
+      return { ok: false as const };
+    }
     setDocument(null);
     await refreshArchive();
+    return { ok: true as const };
   };
 
   const resetWorkingDocument = async () => {
@@ -130,8 +139,16 @@ export function WorkingDocumentProvider({ children }: { children: React.ReactNod
     if (!target) return { ok: false as const };
 
     const reverted: RegDocument = { ...target, status: "draft", approvedAt: null };
-    await deleteApprovedDocument(documentId);
-    await saveWorkingDocument(reverted);
+    try {
+      // Durable in the working slot before removing from the archive — if
+      // deleteApprovedDocument throws, the document still exists in the
+      // archive rather than being lost from both places.
+      await saveWorkingDocument(reverted);
+      await deleteApprovedDocument(documentId);
+    } catch (err) {
+      console.error("unapproveDocument failed", err);
+      return { ok: false as const };
+    }
     setDocument(reverted);
     await refreshArchive();
     return { ok: true as const };

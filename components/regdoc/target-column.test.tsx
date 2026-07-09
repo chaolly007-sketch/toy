@@ -18,6 +18,7 @@ function buildDocument(overrides: Partial<RegDocument> = {}): RegDocument {
       {
         id: "sec-0",
         order: 0,
+        page: 1,
         kind: "text",
         enHeading: "4 Cyber security provisions",
         enBody: "This clause defines baseline provisions.",
@@ -30,14 +31,15 @@ function buildDocument(overrides: Partial<RegDocument> = {}): RegDocument {
 }
 
 describe("TargetColumn", () => {
-  it("shows the translated body at the same position as the heading, and a draft status label", () => {
+  it("shows the translated body at the same position as the heading, and a draft status label, with no TOC", () => {
     render(<TargetColumn document={buildDocument()} />);
 
     expect(screen.getByTestId("document-status")).toHaveTextContent("초벌(미승인)");
-    expect(screen.getByRole("link", { name: "4 Cyber security provisions" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "4 Cyber security provisions" })).toBeInTheDocument();
     expect(screen.getByRole("textbox", { name: "4 Cyber security provisions" })).toHaveValue(
       "이 조항은 기본 규정을 정의합니다."
     );
+    expect(screen.queryByRole("link")).not.toBeInTheDocument();
   });
 
   it("lets the operator edit an already-translated section inline and reflects the change immediately", () => {
@@ -50,10 +52,10 @@ describe("TargetColumn", () => {
     expect(onEdit).toHaveBeenCalledWith("sec-0", "AAA");
   });
 
-  it("does not render translation text for a block section", () => {
+  it("does not render translation text for an image block", () => {
     const doc = buildDocument({
       sections: [
-        { id: "sec-0", order: 0, kind: "block", blockKind: "image", enHeading: null, blockImage: "", suspect: true },
+        { id: "sec-0", order: 0, page: 1, kind: "block", blockKind: "image", enHeading: null, blockImage: "", suspect: true },
       ],
     });
     render(<TargetColumn document={doc} />);
@@ -62,10 +64,40 @@ describe("TargetColumn", () => {
     expect(screen.queryByRole("img")).not.toBeInTheDocument();
   });
 
+  it("renders a table block as an HTML table, identical to the source side's data", () => {
+    const doc = buildDocument({
+      sections: [
+        {
+          id: "sec-0",
+          order: 0,
+          page: 1,
+          kind: "block",
+          blockKind: "table",
+          enHeading: null,
+          tableRows: [["A", "B"]],
+        },
+      ],
+    });
+    render(<TargetColumn document={doc} />);
+    expect(screen.getByTestId("table-block").tagName).toBe("TABLE");
+  });
+
+  it("shows a page divider between sections on different pages", () => {
+    const doc = buildDocument({
+      sections: [
+        { id: "sec-0", order: 0, page: 1, kind: "text", enHeading: null, enBody: "", koBody: "Page one.", koStatus: "ok" },
+        { id: "sec-1", order: 1, page: 2, kind: "text", enHeading: null, enBody: "", koBody: "Page two.", koStatus: "ok" },
+      ],
+    });
+    render(<TargetColumn document={doc} />);
+    expect(screen.getByTestId("page-divider")).toHaveTextContent("2");
+  });
+
   it("shows a retry affordance for a failed section and calls onRetry with its id", async () => {
     const failedSection: Section = {
       id: "sec-fail",
       order: 0,
+      page: 1,
       kind: "text",
       enHeading: "4.2 Vulnerability disclosure",
       enBody: "The manufacturer shall publish a policy.",
@@ -84,6 +116,7 @@ describe("TargetColumn", () => {
     const failedSection: Section = {
       id: "sec-fail",
       order: 0,
+      page: 1,
       kind: "text",
       enHeading: null,
       enBody: "The manufacturer shall publish a policy.",

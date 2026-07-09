@@ -4,6 +4,7 @@ import { useState } from "react";
 import { ArrowLeft, BadgeCheck, Lock, Undo2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { BlockSectionView } from "@/components/regdoc/block-section-view";
 import { regionLabel, docTypeLabel } from "@/config/taxonomy";
 import type { RegDocument } from "@/types/regdoc";
 
@@ -17,6 +18,7 @@ export function ApprovedView({
   onUnapprove: (documentId: string) => Promise<{ ok: boolean; reason?: "slot-occupied" }>;
 }) {
   const [blockedMessage, setBlockedMessage] = useState<string | null>(null);
+  let previousPage: number | null = null;
 
   const handleUnapprove = async () => {
     const result = await onUnapprove(document.id);
@@ -60,21 +62,38 @@ export function ApprovedView({
         승인본은 읽기전용입니다. 수정하려면 &quot;승인 취소&quot; 후 재편집하세요.
       </div>
 
-      <div className="grid grid-cols-2 gap-4">
-        {document.sections.map((section) =>
-          section.kind === "text" ? (
-            <div key={section.id} className="col-span-2 grid grid-cols-2 gap-4 border-b pb-2">
-              <div>
-                {section.enHeading && <h3 className="text-sm font-medium">{section.enHeading}</h3>}
-                <p className="text-sm">{section.enBody}</p>
-              </div>
-              <div>
-                {section.enHeading && <h3 className="text-sm font-medium">{section.enHeading}</h3>}
-                <p className="text-sm">{section.koBody}</p>
-              </div>
+      <div>
+        {document.sections.map((section) => {
+          const showPageDivider = previousPage !== null && section.page !== previousPage;
+          previousPage = section.page;
+
+          return (
+            <div key={section.id}>
+              {showPageDivider && (
+                <p className="mt-4 mb-2 border-t pt-2 text-xs text-muted-foreground" data-testid="page-divider">
+                  — {section.page} 페이지 —
+                </p>
+              )}
+              {section.kind === "text" ? (
+                <div className="grid grid-cols-2 gap-4 border-b pb-2">
+                  <div>
+                    {section.enHeading && <h3 className="text-sm font-medium">{section.enHeading}</h3>}
+                    <p className="text-sm">{section.enBody}</p>
+                  </div>
+                  <div>
+                    {section.enHeading && <h3 className="text-sm font-medium">{section.enHeading}</h3>}
+                    <p className="text-sm">{section.koBody}</p>
+                  </div>
+                </div>
+              ) : (
+                <div className="grid grid-cols-2 gap-4 border-b pb-2">
+                  <BlockSectionView section={section} />
+                  <BlockSectionView section={section} />
+                </div>
+              )}
             </div>
-          ) : null
-        )}
+          );
+        })}
       </div>
     </div>
   );

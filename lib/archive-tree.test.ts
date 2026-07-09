@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { buildArchiveTree } from "@/lib/archive-tree";
 import type { RegDocument } from "@/types/regdoc";
 
-function doc(id: string, region: RegDocument["tags"] extends null ? never : never, type: string): RegDocument {
+function doc(id: string, region: string, type: string): RegDocument {
   return {
     id,
     fileName: `${id}.pdf`,

@@ -14,7 +14,7 @@ export interface WorkingDocumentState {
   uploadFile: (file: File) => Promise<void>;
   retrySection: (sectionId: string) => Promise<void>;
   setSectionKorean: (sectionId: string, text: string) => void;
-  approveDocument: (tags: DocumentTags) => Promise<void>;
+  approveDocument: (tags: DocumentTags) => Promise<{ ok: boolean }>;
   resetWorkingDocument: () => Promise<void>;
   unapproveDocument: (documentId: string) => Promise<{ ok: boolean; reason?: "slot-occupied" }>;
 }

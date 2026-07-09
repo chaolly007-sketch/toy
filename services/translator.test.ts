@@ -6,6 +6,7 @@ function textSection(overrides: Partial<Section> = {}): Section {
   return {
     id: "sec-0",
     order: 0,
+    page: 1,
     kind: "text",
     enHeading: "4 Provisions",
     enBody: "All devices shall use unique passwords.",
@@ -44,6 +45,7 @@ describe("translateSections", () => {
     const block: Section = {
       id: "sec-1",
       order: 1,
+      page: 1,
       kind: "block",
       blockKind: "image",
       enHeading: null,

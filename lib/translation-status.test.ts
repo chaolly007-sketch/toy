@@ -1,16 +1,17 @@
 import { describe, expect, it } from "vitest";
 import { countUntranslated } from "@/lib/translation-status";
-import type { Section } from "@/types/regdoc";
+import type { KoStatus, Section } from "@/types/regdoc";
 
-function text(koStatus: Section["koStatus"] & string): Section {
+function text(koStatus: KoStatus): Section {
   return {
     id: `sec-${koStatus}`,
     order: 0,
+    page: 1,
     kind: "text",
     enHeading: null,
     enBody: "en",
     koBody: "",
-    koStatus: koStatus as never,
+    koStatus,
   };
 }
 
@@ -19,6 +20,7 @@ describe("countUntranslated", () => {
     const block: Section = {
       id: "block-1",
       order: 0,
+      page: 1,
       kind: "block",
       blockKind: "image",
       enHeading: null,

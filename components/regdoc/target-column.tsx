@@ -4,8 +4,8 @@ import { useState } from "react";
 import { AlertTriangle, RotateCw, Pencil } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
+import { BlockSectionView } from "@/components/regdoc/block-section-view";
 import type { RegDocument } from "@/types/regdoc";
-import { deriveToc } from "@/lib/toc";
 
 function FailedSection({
   sectionId,
@@ -57,7 +57,7 @@ export function TargetColumn({
   onManualSave?: (sectionId: string, text: string) => void;
   onEdit?: (sectionId: string, text: string) => void;
 }) {
-  const toc = deriveToc(document.sections);
+  let previousPage: number | null = null;
 
   return (
     <div data-testid="target-column">
@@ -66,44 +66,37 @@ export function TargetColumn({
           {document.status === "approved" ? "승인됨" : "초벌(미승인)"}
         </span>
       </div>
-      <nav aria-label="목차 (KO)" data-testid="target-toc">
-        {toc.length === 0 ? (
-          <p className="text-xs text-muted-foreground">제목 없음</p>
-        ) : (
-          toc.map((entry) => (
-            <a key={entry.sectionId} href={`#ko-${entry.sectionId}`}>
-              {entry.heading}
-            </a>
-          ))
-        )}
-      </nav>
       <div>
-        {document.sections.map((section) =>
-          section.kind === "text" ? (
+        {document.sections.map((section) => {
+          const showPageDivider = previousPage !== null && section.page !== previousPage;
+          previousPage = section.page;
+
+          return (
             <div key={section.id} id={`ko-${section.id}`}>
-              {section.enHeading && <h3>{section.enHeading}</h3>}
-              {section.koStatus === "failed" ? (
-                <FailedSection sectionId={section.id} onRetry={onRetry} onManualSave={onManualSave} />
-              ) : (
-                <Textarea
-                  aria-label={section.enHeading ?? "국문 본문"}
-                  value={section.koBody}
-                  onChange={(e) => onEdit?.(section.id, e.target.value)}
-                />
-              )}
-            </div>
-          ) : (
-            <div key={section.id} id={`ko-${section.id}`}>
-              {section.blockImage ? (
-                <img src={section.blockImage} alt="원문 표·도표 영역" />
-              ) : (
-                <p role="note">
-                  [{section.blockKind === "table" ? "표" : "이미지"} — 원문 영역 보존 · 번역 제외]
+              {showPageDivider && (
+                <p className="mt-4 mb-2 border-t pt-2 text-xs text-muted-foreground" data-testid="page-divider">
+                  — {section.page} 페이지 —
                 </p>
               )}
+              {section.kind === "text" ? (
+                <>
+                  {section.enHeading && <h3>{section.enHeading}</h3>}
+                  {section.koStatus === "failed" ? (
+                    <FailedSection sectionId={section.id} onRetry={onRetry} onManualSave={onManualSave} />
+                  ) : (
+                    <Textarea
+                      aria-label={section.enHeading ?? "국문 본문"}
+                      value={section.koBody}
+                      onChange={(e) => onEdit?.(section.id, e.target.value)}
+                    />
+                  )}
+                </>
+              ) : (
+                <BlockSectionView section={section} />
+              )}
             </div>
-          )
-        )}
+          );
+        })}
       </div>
     </div>
   );

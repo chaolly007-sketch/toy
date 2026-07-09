@@ -18,6 +18,7 @@ function approvedDoc(): RegDocument {
       {
         id: "sec-0",
         order: 0,
+        page: 1,
         kind: "text",
         enHeading: "4 Provisions",
         enBody: "EN body",

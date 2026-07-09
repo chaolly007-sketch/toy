@@ -2,14 +2,10 @@ export type SectionKind = "text" | "block";
 
 export type KoStatus = "pending" | "ok" | "failed" | "manual";
 
-export interface TocEntry {
-  sectionId: string;
-  heading: string;
-}
-
 export interface TextSection {
   id: string;
   order: number;
+  page: number;
   kind: "text";
   enHeading: string | null;
   enBody: string;
@@ -19,15 +15,28 @@ export interface TextSection {
 
 export type BlockKind = "image" | "table";
 
-export interface BlockSection {
+export interface ImageBlockSection {
   id: string;
   order: number;
+  page: number;
   kind: "block";
-  blockKind: BlockKind;
-  enHeading: string | null;
+  blockKind: "image";
+  enHeading: null;
   blockImage: string;
   suspect: boolean;
 }
+
+export interface TableBlockSection {
+  id: string;
+  order: number;
+  page: number;
+  kind: "block";
+  blockKind: "table";
+  enHeading: null;
+  tableRows: string[][];
+}
+
+export type BlockSection = ImageBlockSection | TableBlockSection;
 
 export type Section = TextSection | BlockSection;
 
