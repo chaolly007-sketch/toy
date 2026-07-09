@@ -41,7 +41,8 @@ function TestConsumer() {
       <span data-testid="archive-count">{archivedDocuments.length}</span>
       <span data-testid="unapprove-result">{unapproveResult}</span>
       <button onClick={() => void uploadFile(loadFixtureFile())}>upload</button>
-      <button onClick={() => void approveDocument({ region: "eu", type: "standard" })}>approve</button>
+      <button onClick={() => void approveDocument({ region: "eu", type: "standard" }, true)}>approve</button>
+      <button onClick={() => void approveDocument({ region: "eu", type: "standard" })}>approve-unconfirmed</button>
       <button onClick={() => void resetWorkingDocument()}>reset</button>
       <button
         onClick={async () => {
@@ -213,6 +214,25 @@ describe("WorkingDocumentProvider persistence", () => {
     const archived = await listApprovedDocuments();
     expect(archived).toHaveLength(1);
     expect(archived[0].tags).toEqual({ region: "eu", type: "standard" });
+  });
+
+  it("blocks approval of a document with untranslated sections unless explicitly confirmed", async () => {
+    const user = userEvent.setup();
+    render(
+      <WorkingDocumentProvider>
+        <TestConsumer />
+      </WorkingDocumentProvider>
+    );
+
+    await waitFor(() => expect(screen.getByTestId("hydrated")).toHaveTextContent("yes"));
+    await user.click(screen.getByRole("button", { name: "upload" }));
+    // in this test env translation has no network to reach, so sections end up "failed"
+    await waitFor(() => expect(screen.getByTestId("has-document")).toHaveTextContent("yes"));
+
+    await user.click(screen.getByRole("button", { name: "approve-unconfirmed" }));
+    // still a draft — the guard rejected the unconfirmed approval
+    expect(screen.getByTestId("has-document")).toHaveTextContent("yes");
+    expect(screen.getByTestId("archive-count")).toHaveTextContent("0");
   });
 
   it("blocks unapprove while a different draft occupies the working slot", async () => {

@@ -74,8 +74,8 @@ function RegDocScreen() {
           onOpenChange={setApproveOpen}
           untranslatedCount={countUntranslated(document.sections)}
           initialTags={document.tags}
-          onApprove={async (tags) => {
-            const result = await approveDocument(tags);
+          onApprove={async (tags, confirmedIncomplete) => {
+            const result = await approveDocument(tags, confirmedIncomplete);
             if (result.ok) setApproveOpen(false);
           }}
         />

@@ -28,7 +28,7 @@ describe("ApproveDialog", () => {
     await selectRegionAndType(user);
     await user.click(screen.getByRole("button", { name: /승인/ }));
 
-    expect(onApprove).toHaveBeenCalledWith({ region: "eu", type: "standard" });
+    expect(onApprove).toHaveBeenCalledWith({ region: "eu", type: "standard" }, false);
   });
 
   it("shows the untranslated-section warning and blocks approval until confirmed", async () => {
@@ -44,6 +44,6 @@ describe("ApproveDialog", () => {
 
     await user.click(screen.getByRole("checkbox", { name: "번역되지 않은 섹션이 있어도 승인합니다" }));
     await user.click(screen.getByRole("button", { name: /승인/ }));
-    expect(onApprove).toHaveBeenCalledWith({ region: "eu", type: "standard" });
+    expect(onApprove).toHaveBeenCalledWith({ region: "eu", type: "standard" }, true);
   });
 });

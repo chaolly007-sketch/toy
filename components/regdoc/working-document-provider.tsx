@@ -1,9 +1,10 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { WorkingDocumentContext, type WorkingDocumentState } from "@/hooks/use-working-document";
 import { extractPdf } from "@/services/pdf-extractor";
 import { translateOne, translateSections } from "@/services/translator";
+import { countUntranslated } from "@/lib/translation-status";
 import {
   clearWorkingDocument,
   deleteApprovedDocument,
@@ -38,9 +39,21 @@ export function WorkingDocumentProvider({ children }: { children: React.ReactNod
     };
   }, []);
 
+  const saveTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
   useEffect(() => {
     if (!hasHydrated || !document) return;
-    void saveWorkingDocument(document);
+    // Debounced: every keystroke re-writing the whole document (including
+    // base64 block images) to IndexedDB is real write volume on a document
+    // with several captured tables/figures. In-memory state still updates
+    // instantly; only the durable write is delayed.
+    if (saveTimeoutRef.current) clearTimeout(saveTimeoutRef.current);
+    saveTimeoutRef.current = setTimeout(() => {
+      void saveWorkingDocument(document);
+    }, 400);
+    return () => {
+      if (saveTimeoutRef.current) clearTimeout(saveTimeoutRef.current);
+    };
   }, [document, hasHydrated]);
 
   const uploadFile = async (file: File) => {
@@ -102,8 +115,14 @@ export function WorkingDocumentProvider({ children }: { children: React.ReactNod
     replaceSection(document.id, { ...target, koBody: text, koStatus: nextStatus });
   };
 
-  const approveDocument = async (tags: DocumentTags) => {
+  const approveDocument = async (tags: DocumentTags, confirmedIncomplete = false) => {
     if (!document) return { ok: false as const };
+    // Enforced here too, not just in the dialog — a document with
+    // untranslated/failed sections can't become the archived "정식 문서"
+    // without an explicit confirmation, regardless of caller.
+    if (countUntranslated(document.sections) > 0 && !confirmedIncomplete) {
+      return { ok: false as const, reason: "untranslated" as const };
+    }
     const approved: RegDocument = {
       ...document,
       status: "approved",

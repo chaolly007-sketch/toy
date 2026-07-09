@@ -36,7 +36,7 @@ export function ApproveDialog({
   onOpenChange: (open: boolean) => void;
   untranslatedCount: number;
   initialTags?: { region: RegionTag; type: DocTypeTag } | null;
-  onApprove: (tags: { region: RegionTag; type: DocTypeTag }) => void;
+  onApprove: (tags: { region: RegionTag; type: DocTypeTag }, confirmedIncomplete: boolean) => void;
 }) {
   const [region, setRegion] = useState<RegionTag | "">("");
   const [type, setType] = useState<DocTypeTag | "">("");
@@ -143,7 +143,7 @@ export function ApproveDialog({
             disabled={!canApprove}
             onClick={() => {
               if (!canApprove) return;
-              onApprove({ region: region as RegionTag, type: type as DocTypeTag });
+              onApprove({ region: region as RegionTag, type: type as DocTypeTag }, confirmedAnyway);
               reset();
             }}
           >
