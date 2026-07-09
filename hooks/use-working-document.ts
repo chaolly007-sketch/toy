@@ -16,6 +16,7 @@ export interface WorkingDocumentState {
   setSectionKorean: (sectionId: string, text: string) => void;
   approveDocument: (tags: DocumentTags) => Promise<void>;
   resetWorkingDocument: () => Promise<void>;
+  unapproveDocument: (documentId: string) => Promise<{ ok: boolean; reason?: "slot-occupied" }>;
 }
 
 export const WorkingDocumentContext = createContext<WorkingDocumentState | null>(null);

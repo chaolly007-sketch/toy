@@ -1,6 +1,7 @@
 import "fake-indexeddb/auto";
 import { readFileSync } from "fs";
 import path from "path";
+import { useState } from "react";
 import { beforeEach, describe, expect, it } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -27,17 +28,31 @@ function TestConsumer() {
     setSectionKorean,
     approveDocument,
     resetWorkingDocument,
+    unapproveDocument,
   } = useWorkingDocument();
   const firstTextSection = document?.sections.find((s) => s.kind === "text");
+  const [unapproveResult, setUnapproveResult] = useState<string>("");
 
   return (
     <div>
       <span data-testid="hydrated">{hasHydrated ? "yes" : "no"}</span>
       <span data-testid="has-document">{document ? "yes" : "no"}</span>
+      <span data-testid="document-tags">{document?.tags ? `${document.tags.region}:${document.tags.type}` : ""}</span>
       <span data-testid="archive-count">{archivedDocuments.length}</span>
+      <span data-testid="unapprove-result">{unapproveResult}</span>
       <button onClick={() => void uploadFile(loadFixtureFile())}>upload</button>
       <button onClick={() => void approveDocument({ region: "eu", type: "standard" })}>approve</button>
       <button onClick={() => void resetWorkingDocument()}>reset</button>
+      <button
+        onClick={async () => {
+          const id = archivedDocuments[0]?.id;
+          if (!id) return;
+          const result = await unapproveDocument(id);
+          setUnapproveResult(result.ok ? "ok" : `blocked:${result.reason}`);
+        }}
+      >
+        unapprove
+      </button>
       {firstTextSection && (
         <>
           <span data-testid="ko-body">{firstTextSection.koBody}</span>
@@ -166,5 +181,64 @@ describe("WorkingDocumentProvider persistence", () => {
 
     await waitFor(() => expect(screen.getByTestId("hydrated")).toHaveTextContent("yes"));
     expect(screen.getByTestId("has-document")).toHaveTextContent("no");
+  });
+
+  it("unapproves into an editable draft when the working slot is empty, and preserves tags through re-approval", async () => {
+    const user = userEvent.setup();
+    render(
+      <WorkingDocumentProvider>
+        <TestConsumer />
+      </WorkingDocumentProvider>
+    );
+
+    await waitFor(() => expect(screen.getByTestId("hydrated")).toHaveTextContent("yes"));
+    await user.click(screen.getByRole("button", { name: "upload" }));
+    await waitFor(() => expect(screen.getByTestId("has-document")).toHaveTextContent("yes"));
+    await user.click(screen.getByRole("button", { name: "approve" }));
+    await waitFor(() => expect(screen.getByTestId("archive-count")).toHaveTextContent("1"));
+    expect(screen.getByTestId("has-document")).toHaveTextContent("no");
+
+    await user.click(screen.getByRole("button", { name: "unapprove" }));
+    await waitFor(() => expect(screen.getByTestId("unapprove-result")).toHaveTextContent("ok"));
+    expect(screen.getByTestId("has-document")).toHaveTextContent("yes");
+    expect(screen.getByTestId("archive-count")).toHaveTextContent("0");
+    expect(screen.getByTestId("document-tags")).toHaveTextContent("eu:standard");
+
+    // re-edit, then re-approve without re-specifying tags
+    await user.click(screen.getByRole("button", { name: "edit" }));
+    await user.click(screen.getByRole("button", { name: "approve" }));
+    await waitFor(() => expect(screen.getByTestId("has-document")).toHaveTextContent("no"));
+
+    const { listApprovedDocuments } = await import("@/services/document-store");
+    const archived = await listApprovedDocuments();
+    expect(archived).toHaveLength(1);
+    expect(archived[0].tags).toEqual({ region: "eu", type: "standard" });
+  });
+
+  it("blocks unapprove while a different draft occupies the working slot", async () => {
+    const user = userEvent.setup();
+    render(
+      <WorkingDocumentProvider>
+        <TestConsumer />
+      </WorkingDocumentProvider>
+    );
+
+    await waitFor(() => expect(screen.getByTestId("hydrated")).toHaveTextContent("yes"));
+    await user.click(screen.getByRole("button", { name: "upload" }));
+    await waitFor(() => expect(screen.getByTestId("has-document")).toHaveTextContent("yes"));
+    await user.click(screen.getByRole("button", { name: "approve" }));
+    await waitFor(() => expect(screen.getByTestId("archive-count")).toHaveTextContent("1"));
+
+    // start a second draft, occupying the working slot
+    await user.click(screen.getByRole("button", { name: "upload" }));
+    await waitFor(() => expect(screen.getByTestId("has-document")).toHaveTextContent("yes"));
+
+    await user.click(screen.getByRole("button", { name: "unapprove" }));
+    await waitFor(() =>
+      expect(screen.getByTestId("unapprove-result")).toHaveTextContent("blocked:slot-occupied")
+    );
+    // the archived doc and the occupying draft are both untouched
+    expect(screen.getByTestId("archive-count")).toHaveTextContent("1");
+    expect(screen.getByTestId("has-document")).toHaveTextContent("yes");
   });
 });

@@ -6,6 +6,7 @@ import { extractPdf } from "@/services/pdf-extractor";
 import { translateOne, translateSections } from "@/services/translator";
 import {
   clearWorkingDocument,
+  deleteApprovedDocument,
   listApprovedDocuments,
   loadWorkingDocument,
   saveApprovedDocument,
@@ -121,6 +122,21 @@ export function WorkingDocumentProvider({ children }: { children: React.ReactNod
     setError(null);
   };
 
+  const unapproveDocument = async (documentId: string) => {
+    if (document) {
+      return { ok: false as const, reason: "slot-occupied" as const };
+    }
+    const target = archivedDocuments.find((d) => d.id === documentId);
+    if (!target) return { ok: false as const };
+
+    const reverted: RegDocument = { ...target, status: "draft", approvedAt: null };
+    await deleteApprovedDocument(documentId);
+    await saveWorkingDocument(reverted);
+    setDocument(reverted);
+    await refreshArchive();
+    return { ok: true as const };
+  };
+
   const value = useMemo<WorkingDocumentState>(
     () => ({
       status,
@@ -133,6 +149,7 @@ export function WorkingDocumentProvider({ children }: { children: React.ReactNod
       setSectionKorean,
       approveDocument,
       resetWorkingDocument,
+      unapproveDocument,
     }),
     [status, document, error, hasHydrated, archivedDocuments]
   );

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { AlertTriangle, BadgeCheck } from "lucide-react";
 import {
   Dialog,
@@ -29,16 +29,28 @@ export function ApproveDialog({
   open,
   onOpenChange,
   untranslatedCount,
+  initialTags,
   onApprove,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   untranslatedCount: number;
+  initialTags?: { region: RegionTag; type: DocTypeTag } | null;
   onApprove: (tags: { region: RegionTag; type: DocTypeTag }) => void;
 }) {
   const [region, setRegion] = useState<RegionTag | "">("");
   const [type, setType] = useState<DocTypeTag | "">("");
   const [confirmedAnyway, setConfirmedAnyway] = useState(false);
+
+  // Re-approval: pre-fill with the document's existing tags so the operator
+  // doesn't have to re-select them (spec: 재승인 시 태그 재지정 불필요).
+  useEffect(() => {
+    if (open) {
+      setRegion(initialTags?.region ?? "");
+      setType(initialTags?.type ?? "");
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open]);
 
   const tagsMissing = region === "" || type === "";
   const needsConfirmation = untranslatedCount > 0 && !confirmedAnyway;
