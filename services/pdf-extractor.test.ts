@@ -47,4 +47,25 @@ describe("extractPdf", () => {
     if (result.ok) return;
     expect(result.error.reason).toBe("not-a-pdf");
   });
+
+  it("rejects a PDF with no extractable text", async () => {
+    const file = loadFixture("blank-page.pdf");
+    const result = await extractPdf(file);
+    expect(result.ok).toBe(false);
+    if (result.ok) return;
+    expect(result.error.reason).toBe("no-text");
+  });
+
+  it("treats a PDF with no numbered headings as a single section (not rejected)", async () => {
+    const file = loadFixture("no-headings.pdf");
+    const result = await extractPdf(file);
+
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+
+    const toc = deriveToc(result.document.sections);
+    expect(toc).toEqual([]);
+    expect(result.document.sections).toHaveLength(1);
+    expect(result.document.sections[0].enHeading).toBeNull();
+  });
 });

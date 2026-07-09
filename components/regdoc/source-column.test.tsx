@@ -34,4 +34,15 @@ describe("SourceColumn", () => {
     expect(screen.getByRole("link", { name: "4 Cyber security provisions" })).toBeInTheDocument();
     expect(screen.getByText("This clause defines baseline provisions.")).toBeInTheDocument();
   });
+
+  it("shows a '제목 없음' TOC state and still renders the body when no heading was detected", () => {
+    const doc = buildDocument();
+    doc.sections = [
+      { id: "sec-0", order: 0, kind: "text", enHeading: null, enBody: "Plain memo text.", koBody: "", koStatus: "pending" },
+    ];
+    render(<SourceColumn document={doc} />);
+
+    expect(screen.getByText("제목 없음")).toBeInTheDocument();
+    expect(screen.getByText("Plain memo text.")).toBeInTheDocument();
+  });
 });
