@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { render, screen, fireEvent } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { TargetColumn } from "@/components/regdoc/target-column";
 import type { RegDocument, Section } from "@/types/regdoc";
@@ -35,7 +35,19 @@ describe("TargetColumn", () => {
 
     expect(screen.getByTestId("document-status")).toHaveTextContent("초벌(미승인)");
     expect(screen.getByRole("link", { name: "4 Cyber security provisions" })).toBeInTheDocument();
-    expect(screen.getByText("이 조항은 기본 규정을 정의합니다.")).toBeInTheDocument();
+    expect(screen.getByRole("textbox", { name: "4 Cyber security provisions" })).toHaveValue(
+      "이 조항은 기본 규정을 정의합니다."
+    );
+  });
+
+  it("lets the operator edit an already-translated section inline and reflects the change immediately", () => {
+    const onEdit = vi.fn();
+    render(<TargetColumn document={buildDocument()} onEdit={onEdit} />);
+
+    const box = screen.getByRole("textbox", { name: "4 Cyber security provisions" });
+    fireEvent.change(box, { target: { value: "AAA" } });
+
+    expect(onEdit).toHaveBeenCalledWith("sec-0", "AAA");
   });
 
   it("does not render translation text for a block section", () => {

@@ -50,10 +50,12 @@ export function TargetColumn({
   document,
   onRetry,
   onManualSave,
+  onEdit,
 }: {
   document: RegDocument;
   onRetry?: (sectionId: string) => void;
   onManualSave?: (sectionId: string, text: string) => void;
+  onEdit?: (sectionId: string, text: string) => void;
 }) {
   const toc = deriveToc(document.sections);
 
@@ -83,7 +85,11 @@ export function TargetColumn({
               {section.koStatus === "failed" ? (
                 <FailedSection sectionId={section.id} onRetry={onRetry} onManualSave={onManualSave} />
               ) : (
-                <p>{section.koBody}</p>
+                <Textarea
+                  aria-label={section.enHeading ?? "국문 본문"}
+                  value={section.koBody}
+                  onChange={(e) => onEdit?.(section.id, e.target.value)}
+                />
               )}
             </div>
           ) : (

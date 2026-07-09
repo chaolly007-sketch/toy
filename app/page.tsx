@@ -27,6 +27,7 @@ function RegDocScreen() {
           document={document}
           onRetry={retrySection}
           onManualSave={setSectionKorean}
+          onEdit={setSectionKorean}
         />
       </div>
     </main>

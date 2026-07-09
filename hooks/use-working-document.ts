@@ -9,6 +9,7 @@ export interface WorkingDocumentState {
   status: WorkingDocumentStatus;
   document: RegDocument | null;
   error: ExtractionErrorReason | null;
+  hasHydrated: boolean;
   uploadFile: (file: File) => Promise<void>;
   retrySection: (sectionId: string) => Promise<void>;
   setSectionKorean: (sectionId: string, text: string) => void;

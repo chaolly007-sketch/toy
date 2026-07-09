@@ -1,15 +1,34 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { WorkingDocumentContext, type WorkingDocumentState } from "@/hooks/use-working-document";
 import { extractPdf } from "@/services/pdf-extractor";
 import { translateOne, translateSections } from "@/services/translator";
+import { loadWorkingDocument, saveWorkingDocument } from "@/services/document-store";
 import type { ExtractionErrorReason, RegDocument, Section } from "@/types/regdoc";
 
 export function WorkingDocumentProvider({ children }: { children: React.ReactNode }) {
   const [status, setStatus] = useState<WorkingDocumentState["status"]>("idle");
   const [document, setDocument] = useState<RegDocument | null>(null);
   const [error, setError] = useState<ExtractionErrorReason | null>(null);
+  const [hasHydrated, setHasHydrated] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    void loadWorkingDocument().then((loaded) => {
+      if (cancelled) return;
+      if (loaded) setDocument(loaded);
+      setHasHydrated(true);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!hasHydrated || !document) return;
+    void saveWorkingDocument(document);
+  }, [document, hasHydrated]);
 
   const uploadFile = async (file: File) => {
     setStatus("extracting");
@@ -66,12 +85,13 @@ export function WorkingDocumentProvider({ children }: { children: React.ReactNod
     const target = document.sections.find((s) => s.id === sectionId);
     if (!target || target.kind !== "text") return;
 
-    replaceSection(document.id, { ...target, koBody: text, koStatus: "manual" });
+    const nextStatus = target.koStatus === "failed" ? "manual" : target.koStatus === "pending" ? "ok" : target.koStatus;
+    replaceSection(document.id, { ...target, koBody: text, koStatus: nextStatus });
   };
 
   const value = useMemo<WorkingDocumentState>(
-    () => ({ status, document, error, uploadFile, retrySection, setSectionKorean }),
-    [status, document, error]
+    () => ({ status, document, error, hasHydrated, uploadFile, retrySection, setSectionKorean }),
+    [status, document, error, hasHydrated]
   );
 
   return <WorkingDocumentContext value={value}>{children}</WorkingDocumentContext>;
