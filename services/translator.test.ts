@@ -29,6 +29,17 @@ describe("translateSections", () => {
     expect(result.koStatus).toBe("ok");
   });
 
+  it("normalizes the translated sentence ending to the polite (경어체) form", async () => {
+    const stub: Translator = {
+      translate: async () => ({ ok: true, text: "모든 장치는 고유한 비밀번호를 사용해야 한다." }),
+    };
+
+    const [result] = await translateSections([textSection()], stub);
+    expect(result.kind).toBe("text");
+    if (result.kind !== "text") return;
+    expect(result.koBody).toBe("모든 장치는 고유한 비밀번호를 사용해야 합니다.");
+  });
+
   it("leaves block sections untouched", async () => {
     const block: Section = {
       id: "sec-1",

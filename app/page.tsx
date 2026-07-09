@@ -8,7 +8,7 @@ import { TargetColumn } from "@/components/regdoc/target-column";
 import { ExtractionSummaryBar } from "@/components/regdoc/extraction-summary";
 
 function RegDocScreen() {
-  const { document } = useWorkingDocument();
+  const { document, retrySection, setSectionKorean } = useWorkingDocument();
 
   if (!document) {
     return (
@@ -23,7 +23,11 @@ function RegDocScreen() {
       <ExtractionSummaryBar summary={document.extractionSummary} />
       <div className="grid grid-cols-2 gap-4">
         <SourceColumn document={document} />
-        <TargetColumn document={document} />
+        <TargetColumn
+          document={document}
+          onRetry={retrySection}
+          onManualSave={setSectionKorean}
+        />
       </div>
     </main>
   );

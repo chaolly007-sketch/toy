@@ -1,7 +1,8 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { TargetColumn } from "@/components/regdoc/target-column";
-import type { RegDocument } from "@/types/regdoc";
+import type { RegDocument, Section } from "@/types/regdoc";
 
 function buildDocument(overrides: Partial<RegDocument> = {}): RegDocument {
   return {
@@ -47,5 +48,44 @@ describe("TargetColumn", () => {
 
     expect(screen.getByRole("note")).toHaveTextContent("이미지");
     expect(screen.queryByRole("img")).not.toBeInTheDocument();
+  });
+
+  it("shows a retry affordance for a failed section and calls onRetry with its id", async () => {
+    const failedSection: Section = {
+      id: "sec-fail",
+      order: 0,
+      kind: "text",
+      enHeading: "4.2 Vulnerability disclosure",
+      enBody: "The manufacturer shall publish a policy.",
+      koBody: "",
+      koStatus: "failed",
+    };
+    const onRetry = vi.fn();
+    render(<TargetColumn document={buildDocument({ sections: [failedSection] })} onRetry={onRetry} />);
+
+    expect(screen.getByRole("alert")).toHaveTextContent("번역 실패");
+    await userEvent.click(screen.getByRole("button", { name: /재시도/ }));
+    expect(onRetry).toHaveBeenCalledWith("sec-fail");
+  });
+
+  it("lets the operator type a manual translation for a failed section and apply it", async () => {
+    const failedSection: Section = {
+      id: "sec-fail",
+      order: 0,
+      kind: "text",
+      enHeading: null,
+      enBody: "The manufacturer shall publish a policy.",
+      koBody: "",
+      koStatus: "failed",
+    };
+    const onManualSave = vi.fn();
+    render(
+      <TargetColumn document={buildDocument({ sections: [failedSection] })} onManualSave={onManualSave} />
+    );
+
+    await userEvent.type(screen.getByPlaceholderText("국문을 직접 입력하세요"), "제조사는 정책을 공개해야 합니다.");
+    await userEvent.click(screen.getByRole("button", { name: /직접 입력 적용/ }));
+
+    expect(onManualSave).toHaveBeenCalledWith("sec-fail", "제조사는 정책을 공개해야 합니다.");
   });
 });

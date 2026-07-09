@@ -1,7 +1,60 @@
+"use client";
+
+import { useState } from "react";
+import { AlertTriangle, RotateCw, Pencil } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Textarea } from "@/components/ui/textarea";
 import type { RegDocument } from "@/types/regdoc";
 import { deriveToc } from "@/lib/toc";
 
-export function TargetColumn({ document }: { document: RegDocument }) {
+function FailedSection({
+  sectionId,
+  onRetry,
+  onManualSave,
+}: {
+  sectionId: string;
+  onRetry?: (sectionId: string) => void;
+  onManualSave?: (sectionId: string, text: string) => void;
+}) {
+  const [draft, setDraft] = useState("");
+
+  return (
+    <div className="space-y-2">
+      <p role="alert" className="flex items-center gap-2 text-xs text-destructive">
+        <AlertTriangle className="size-3" />
+        번역 실패 — 재시도
+        <Button variant="outline" size="sm" onClick={() => onRetry?.(sectionId)}>
+          <RotateCw data-icon="inline-start" />
+          재시도
+        </Button>
+      </p>
+      <Textarea
+        placeholder="국문을 직접 입력하세요"
+        value={draft}
+        onChange={(e) => setDraft(e.target.value)}
+      />
+      <Button
+        variant="outline"
+        size="sm"
+        disabled={draft.trim().length === 0}
+        onClick={() => onManualSave?.(sectionId, draft)}
+      >
+        <Pencil data-icon="inline-start" />
+        직접 입력 적용
+      </Button>
+    </div>
+  );
+}
+
+export function TargetColumn({
+  document,
+  onRetry,
+  onManualSave,
+}: {
+  document: RegDocument;
+  onRetry?: (sectionId: string) => void;
+  onManualSave?: (sectionId: string, text: string) => void;
+}) {
   const toc = deriveToc(document.sections);
 
   return (
@@ -28,7 +81,7 @@ export function TargetColumn({ document }: { document: RegDocument }) {
             <div key={section.id} id={`ko-${section.id}`}>
               {section.enHeading && <h3>{section.enHeading}</h3>}
               {section.koStatus === "failed" ? (
-                <p role="alert">번역 실패 — 재시도</p>
+                <FailedSection sectionId={section.id} onRetry={onRetry} onManualSave={onManualSave} />
               ) : (
                 <p>{section.koBody}</p>
               )}

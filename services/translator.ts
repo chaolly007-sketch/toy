@@ -1,4 +1,5 @@
 import type { Section, TranslateResult, Translator } from "@/types/regdoc";
+import { toHonorific } from "@/services/honorific";
 
 export const httpTranslator: Translator = {
   async translate(text: string): Promise<TranslateResult> {
@@ -19,22 +20,30 @@ export const httpTranslator: Translator = {
   },
 };
 
+export async function translateOne(
+  section: Section,
+  translator: Translator = httpTranslator
+): Promise<Section> {
+  if (section.kind !== "text") return section;
+
+  const result = await translator.translate(section.enBody);
+  if (!result.ok || !result.text) {
+    return { ...section, koStatus: "failed" as const };
+  }
+
+  return { ...section, koBody: toHonorific(result.text), koStatus: "ok" as const };
+}
+
 export async function translateSections(
   sections: Section[],
   translator: Translator = httpTranslator
 ): Promise<Section[]> {
   return Promise.all(
-    sections.map(async (section) => {
+    sections.map((section) => {
       if (section.kind !== "text" || section.koStatus !== "pending") {
         return section;
       }
-
-      const result = await translator.translate(section.enBody);
-      if (!result.ok || !result.text) {
-        return { ...section, koStatus: "failed" as const };
-      }
-
-      return { ...section, koBody: result.text, koStatus: "ok" as const };
+      return translateOne(section, translator);
     })
   );
 }

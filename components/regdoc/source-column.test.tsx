@@ -55,6 +55,26 @@ describe("SourceColumn", () => {
     expect(placeholder).toHaveTextContent("캡처 실패 의심");
   });
 
+  it("always shows the English source regardless of koStatus (불변 규칙 1)", () => {
+    const koStatuses = ["pending", "ok", "failed", "manual"] as const;
+    for (const koStatus of koStatuses) {
+      const doc = buildDocument();
+      doc.sections = [
+        {
+          id: "sec-0",
+          order: 0,
+          kind: "text",
+          enHeading: "4 Provisions",
+          enBody: `EN body for ${koStatus}`,
+          koBody: "",
+          koStatus,
+        },
+      ];
+      render(<SourceColumn document={doc} />);
+      expect(screen.getByText(`EN body for ${koStatus}`)).toBeInTheDocument();
+    }
+  });
+
   it("shows a '제목 없음' TOC state and still renders the body when no heading was detected", () => {
     const doc = buildDocument();
     doc.sections = [
