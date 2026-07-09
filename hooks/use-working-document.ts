@@ -1,0 +1,23 @@
+"use client";
+
+import { createContext, useContext } from "react";
+import type { ExtractionErrorReason, RegDocument } from "@/types/regdoc";
+
+export type WorkingDocumentStatus = "idle" | "extracting" | "error";
+
+export interface WorkingDocumentState {
+  status: WorkingDocumentStatus;
+  document: RegDocument | null;
+  error: ExtractionErrorReason | null;
+  uploadFile: (file: File) => Promise<void>;
+}
+
+export const WorkingDocumentContext = createContext<WorkingDocumentState | null>(null);
+
+export function useWorkingDocument(): WorkingDocumentState {
+  const ctx = useContext(WorkingDocumentContext);
+  if (!ctx) {
+    throw new Error("useWorkingDocument must be used within WorkingDocumentProvider");
+  }
+  return ctx;
+}

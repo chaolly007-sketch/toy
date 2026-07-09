@@ -1,0 +1,50 @@
+import { describe, expect, it } from "vitest";
+import { readFileSync } from "fs";
+import path from "path";
+import { extractPdf } from "@/services/pdf-extractor";
+import { deriveToc } from "@/lib/toc";
+
+const FIXTURE_PATH = path.resolve(
+  __dirname,
+  "../artifacts/regdoc/evidence/fixtures/sample-standard.pdf"
+);
+
+const EXPECTED_TOC = [
+  "1 Scope",
+  "2 References",
+  "4 Cyber security provisions for consumer IoT",
+  "4.1 No universal default passwords",
+  "4.2 Implement a means to manage reports of vulnerabilities",
+  "5 Reporting implementation",
+];
+
+function loadFixture(name = "sample-standard.pdf") {
+  const bytes = readFileSync(FIXTURE_PATH.replace("sample-standard.pdf", name));
+  return new File([bytes], name, { type: "application/pdf" });
+}
+
+describe("extractPdf", () => {
+  it("extracts numbered headings as TOC entries, excluding un-numbered paragraphs", async () => {
+    const file = loadFixture();
+    const result = await extractPdf(file);
+
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+
+    const toc = deriveToc(result.document.sections);
+    expect(toc.map((t) => t.heading)).toEqual(EXPECTED_TOC);
+
+    const bodyOnlySection = result.document.sections.find((s) =>
+      s.kind === "text" && s.enBody.includes("This document specifies provisions")
+    );
+    expect(bodyOnlySection).toBeTruthy();
+  });
+
+  it("rejects a non-PDF file", async () => {
+    const file = new File(["hello"], "notes.txt", { type: "text/plain" });
+    const result = await extractPdf(file);
+    expect(result.ok).toBe(false);
+    if (result.ok) return;
+    expect(result.error.reason).toBe("not-a-pdf");
+  });
+});
