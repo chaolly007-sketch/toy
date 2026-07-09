@@ -1,7 +1,7 @@
 "use client";
 
 import { createContext, useContext } from "react";
-import type { ExtractionErrorReason, RegDocument } from "@/types/regdoc";
+import type { DocumentTags, ExtractionErrorReason, RegDocument } from "@/types/regdoc";
 
 export type WorkingDocumentStatus = "idle" | "extracting" | "error";
 
@@ -13,6 +13,7 @@ export interface WorkingDocumentState {
   uploadFile: (file: File) => Promise<void>;
   retrySection: (sectionId: string) => Promise<void>;
   setSectionKorean: (sectionId: string, text: string) => void;
+  approveDocument: (tags: DocumentTags) => Promise<void>;
 }
 
 export const WorkingDocumentContext = createContext<WorkingDocumentState | null>(null);

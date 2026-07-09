@@ -19,13 +19,15 @@ function loadFixtureFile() {
 }
 
 function TestConsumer() {
-  const { document, hasHydrated, uploadFile, setSectionKorean } = useWorkingDocument();
+  const { document, hasHydrated, uploadFile, setSectionKorean, approveDocument } = useWorkingDocument();
   const firstTextSection = document?.sections.find((s) => s.kind === "text");
 
   return (
     <div>
       <span data-testid="hydrated">{hasHydrated ? "yes" : "no"}</span>
+      <span data-testid="has-document">{document ? "yes" : "no"}</span>
       <button onClick={() => void uploadFile(loadFixtureFile())}>upload</button>
+      <button onClick={() => void approveDocument({ region: "eu", type: "standard" })}>approve</button>
       {firstTextSection && (
         <>
           <span data-testid="ko-body">{firstTextSection.koBody}</span>
@@ -72,5 +74,31 @@ describe("WorkingDocumentProvider persistence", () => {
     );
 
     await waitFor(() => expect(screen.getByTestId("ko-body")).toHaveTextContent("AAA"));
+  });
+
+  it("clears the working view and files the document into the archive on approval", async () => {
+    const user = userEvent.setup();
+    render(
+      <WorkingDocumentProvider>
+        <TestConsumer />
+      </WorkingDocumentProvider>
+    );
+
+    await waitFor(() => expect(screen.getByTestId("hydrated")).toHaveTextContent("yes"));
+    await user.click(screen.getByRole("button", { name: "upload" }));
+    await waitFor(() => expect(screen.getByTestId("has-document")).toHaveTextContent("yes"));
+
+    await user.click(screen.getByRole("button", { name: "approve" }));
+    await waitFor(() => expect(screen.getByTestId("has-document")).toHaveTextContent("no"));
+
+    const { listApprovedDocuments, loadWorkingDocument } = await import("@/services/document-store");
+    const archived = await listApprovedDocuments();
+    expect(archived).toHaveLength(1);
+    expect(archived[0]).toMatchObject({
+      fileName: "sample-standard.pdf",
+      status: "approved",
+      tags: { region: "eu", type: "standard" },
+    });
+    expect(await loadWorkingDocument()).toBeNull();
   });
 });

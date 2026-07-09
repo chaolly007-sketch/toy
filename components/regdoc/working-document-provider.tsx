@@ -4,8 +4,13 @@ import { useEffect, useMemo, useState } from "react";
 import { WorkingDocumentContext, type WorkingDocumentState } from "@/hooks/use-working-document";
 import { extractPdf } from "@/services/pdf-extractor";
 import { translateOne, translateSections } from "@/services/translator";
-import { loadWorkingDocument, saveWorkingDocument } from "@/services/document-store";
-import type { ExtractionErrorReason, RegDocument, Section } from "@/types/regdoc";
+import {
+  clearWorkingDocument,
+  loadWorkingDocument,
+  saveApprovedDocument,
+  saveWorkingDocument,
+} from "@/services/document-store";
+import type { DocumentTags, ExtractionErrorReason, RegDocument, Section } from "@/types/regdoc";
 
 export function WorkingDocumentProvider({ children }: { children: React.ReactNode }) {
   const [status, setStatus] = useState<WorkingDocumentState["status"]>("idle");
@@ -89,8 +94,30 @@ export function WorkingDocumentProvider({ children }: { children: React.ReactNod
     replaceSection(document.id, { ...target, koBody: text, koStatus: nextStatus });
   };
 
+  const approveDocument = async (tags: DocumentTags) => {
+    if (!document) return;
+    const approved: RegDocument = {
+      ...document,
+      status: "approved",
+      tags,
+      approvedAt: Date.now(),
+    };
+    await saveApprovedDocument(approved);
+    await clearWorkingDocument();
+    setDocument(null);
+  };
+
   const value = useMemo<WorkingDocumentState>(
-    () => ({ status, document, error, hasHydrated, uploadFile, retrySection, setSectionKorean }),
+    () => ({
+      status,
+      document,
+      error,
+      hasHydrated,
+      uploadFile,
+      retrySection,
+      setSectionKorean,
+      approveDocument,
+    }),
     [status, document, error, hasHydrated]
   );
 
