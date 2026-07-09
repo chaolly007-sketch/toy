@@ -180,20 +180,11 @@
 
 ---
 
-### Task 6: 좌·우 목차 1:1 대응 + 독립 스크롤 이동
-- **담당 시나리오**: Scenario 3 (full)
-- **크기**: S
-- **의존성**: Task 1, 4 (양쪽 목차 존재)
-- **참조**:
-  - (vercel-composition-patterns — 두 단 공유 구조)
-  - `wireframe.html` (좌·우 목차 패널)
-- **구현 대상**:
-  - `components/regdoc/toc-panel.tsx`, `dual-pane-view.tsx` (스크롤 타겟 + 문서 헤더 바: 상태 표식·자동 저장 표시·지우기·승인 버튼 슬롯 — wireframe Screen 1 상단 바) + 테스트
-- **수용 기준**:
-  - [ ] 좌(EN) N번째 항목과 우(KO) N번째 항목이 같은 원문 제목에 대응 (항목 수·순서 일치)
-  - [ ] 좌 목차 클릭 → 좌만 스크롤, 우 불변
-  - [ ] 우 목차 클릭 → 우만 스크롤, 좌 불변
-- **검증**: `bun run test -- toc-panel dual-pane-view` (대응·스크롤 타겟 단언; jsdom scrollIntoView 스텁)
+### Task 6: 좌·우 목차 1:1 대응 + 독립 스크롤 이동 — **Not Doing (사용자 결정)**
+- **담당 시나리오**: Scenario 3 (full) — 이번 구현 라운드에서 스킵
+- **사유**: 사용자가 Task 6을 제외하고 Task 7~11로 진행하도록 명시적으로 지시. `spec.md` Scenario 3(좌·우 목차 1:1 대응·독립 스크롤)은 미구현 상태로 남는다. Task 1/4에서 이미 좌·우 각자 목차(`<a href="#en-…">`/`<a href="#ko-…">`)는 존재하므로 브라우저 기본 anchor 이동은 동작하지만, "그 단만 스크롤·다른 단 불변"이라는 독립 스크롤 보장과 항목 1:1 대응 검증은 없다.
+- **후속**: 재개 시 원래 계획대로 `components/regdoc/toc-panel.tsx` + `dual-pane-view.tsx`(스크롤 타겟)로 복원.
+- **영향**: Task 6이 맡았던 "문서 헤더 바(상태 표식·자동 저장 표시·지우기·승인 버튼 슬롯)"는 최초로 필요해지는 Task 9(지우기)·Task 8(승인 트리거)에서 각각 만든다 — 별도 `dual-pane-view.tsx` 없이 `app/page.tsx`에 인라인.
 
 ---
 
@@ -221,6 +212,7 @@
   - `config/taxonomy.ts` (region/type 목록)
 - **구현 대상**:
   - `config/taxonomy.ts`, `components/regdoc/approve-dialog.tsx`, `use-working-document.ts` (승인 전이·초기화) + 테스트
+  - `app/page.tsx`: "승인…" 버튼 트리거 추가 (Task 6 스킵으로 별도 헤더 바 컴포넌트 없이 인라인)
 - **수용 기준**:
   - [ ] 태그 미지정 승인 시도 → 승인 안 됨, 태그 요구 안내
   - [ ] 미번역·실패 섹션 잔존 승인 시도 → "번역되지 않은 섹션이 N개 있습니다" 경고, 확인 시에만 승인
@@ -238,6 +230,7 @@
   - (shadcn — Card 목록, Badge 태그, Button 지우기)
 - **구현 대상**:
   - `hooks/use-archive.ts`, `components/regdoc/archive-list.tsx`, `use-working-document.ts` (지우기: 화면+로컬 제거) + 테스트
+  - `app/page.tsx`: "지우기" 버튼 + 문서 상태 표식 인라인 배치 (Task 6 스킵으로 별도 헤더 바 컴포넌트 없이)
 - **수용 기준**:
   - [ ] 재방문 → 승인본이 태그와 함께 아카이브 목록에 유지
   - [ ] 재방문 → 초벌 문서 열면 교정 상태 유지
@@ -247,9 +240,9 @@
 
 ---
 
-### Checkpoint: Tasks 6-9 이후
+### Checkpoint: Tasks 7-9 이후
 - [ ] 모든 테스트 통과 + 빌드 성공
-- [ ] 목차·교정·승인·아카이브·지우기가 end-to-end 동작: `e2e/regdoc.spec.ts` (Playwright: 업로드→번역→교정→승인→아카이브 확인→지우기)
+- [ ] 교정·승인·아카이브·지우기가 end-to-end 동작: `e2e/regdoc.spec.ts` (Playwright: 업로드→번역→교정→승인→아카이브 확인→지우기)
 
 ---
 
