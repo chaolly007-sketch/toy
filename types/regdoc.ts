@@ -17,10 +17,13 @@ export interface TextSection {
   koStatus: KoStatus;
 }
 
+export type BlockKind = "image" | "table";
+
 export interface BlockSection {
   id: string;
   order: number;
   kind: "block";
+  blockKind: BlockKind;
   enHeading: string | null;
   blockImage: string;
   suspect: boolean;

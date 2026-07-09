@@ -56,6 +56,27 @@ describe("extractPdf", () => {
     expect(result.error.reason).toBe("no-text");
   });
 
+  it("captures table and image regions as non-translatable blocks, counted in the summary", async () => {
+    const file = loadFixture("with-blocks.pdf");
+    const result = await extractPdf(file);
+
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+
+    const blocks = result.document.sections.filter((s) => s.kind === "block");
+    expect(blocks.map((b) => (b.kind === "block" ? b.blockKind : null))).toEqual(["image", "table"]);
+    for (const block of blocks) {
+      if (block.kind !== "block") continue;
+      expect(block.enHeading).toBeNull();
+    }
+
+    expect(result.document.extractionSummary).toMatchObject({
+      titleCount: 3,
+      imageCount: 1,
+      tableCount: 1,
+    });
+  });
+
   it("treats a PDF with no numbered headings as a single section (not rejected)", async () => {
     const file = loadFixture("no-headings.pdf");
     const result = await extractPdf(file);

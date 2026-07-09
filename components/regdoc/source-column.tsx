@@ -26,7 +26,14 @@ export function SourceColumn({ document }: { document: RegDocument }) {
             </div>
           ) : (
             <div key={section.id} id={`en-${section.id}`}>
-              <img src={section.blockImage} alt="원문 표·도표 영역" />
+              {section.blockImage ? (
+                <img src={section.blockImage} alt="원문 표·도표 영역" />
+              ) : (
+                <p role="note" data-testid="block-placeholder">
+                  [{section.blockKind === "table" ? "표" : "이미지"} — 원문 영역 보존 · 번역 제외]
+                  {section.suspect && " · 캡처 실패 의심"}
+                </p>
+              )}
             </div>
           )
         )}

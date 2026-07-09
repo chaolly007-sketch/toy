@@ -35,6 +35,26 @@ describe("SourceColumn", () => {
     expect(screen.getByText("This clause defines baseline provisions.")).toBeInTheDocument();
   });
 
+  it("renders a block section as a non-selectable placeholder with no translation text", () => {
+    const doc = buildDocument();
+    doc.sections = [
+      {
+        id: "sec-0",
+        order: 0,
+        kind: "block",
+        blockKind: "table",
+        enHeading: null,
+        blockImage: "",
+        suspect: true,
+      },
+    ];
+    render(<SourceColumn document={doc} />);
+
+    const placeholder = screen.getByTestId("block-placeholder");
+    expect(placeholder).toHaveTextContent("표");
+    expect(placeholder).toHaveTextContent("캡처 실패 의심");
+  });
+
   it("shows a '제목 없음' TOC state and still renders the body when no heading was detected", () => {
     const doc = buildDocument();
     doc.sections = [
