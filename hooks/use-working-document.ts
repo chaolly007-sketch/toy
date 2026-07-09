@@ -10,10 +10,12 @@ export interface WorkingDocumentState {
   document: RegDocument | null;
   error: ExtractionErrorReason | null;
   hasHydrated: boolean;
+  archivedDocuments: RegDocument[];
   uploadFile: (file: File) => Promise<void>;
   retrySection: (sectionId: string) => Promise<void>;
   setSectionKorean: (sectionId: string, text: string) => void;
   approveDocument: (tags: DocumentTags) => Promise<void>;
+  resetWorkingDocument: () => Promise<void>;
 }
 
 export const WorkingDocumentContext = createContext<WorkingDocumentState | null>(null);

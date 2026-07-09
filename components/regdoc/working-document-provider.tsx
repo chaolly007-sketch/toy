@@ -6,6 +6,7 @@ import { extractPdf } from "@/services/pdf-extractor";
 import { translateOne, translateSections } from "@/services/translator";
 import {
   clearWorkingDocument,
+  listApprovedDocuments,
   loadWorkingDocument,
   saveApprovedDocument,
   saveWorkingDocument,
@@ -17,12 +18,18 @@ export function WorkingDocumentProvider({ children }: { children: React.ReactNod
   const [document, setDocument] = useState<RegDocument | null>(null);
   const [error, setError] = useState<ExtractionErrorReason | null>(null);
   const [hasHydrated, setHasHydrated] = useState(false);
+  const [archivedDocuments, setArchivedDocuments] = useState<RegDocument[]>([]);
+
+  const refreshArchive = async () => {
+    setArchivedDocuments(await listApprovedDocuments());
+  };
 
   useEffect(() => {
     let cancelled = false;
-    void loadWorkingDocument().then((loaded) => {
+    void Promise.all([loadWorkingDocument(), listApprovedDocuments()]).then(([loaded, archived]) => {
       if (cancelled) return;
       if (loaded) setDocument(loaded);
+      setArchivedDocuments(archived);
       setHasHydrated(true);
     });
     return () => {
@@ -105,6 +112,13 @@ export function WorkingDocumentProvider({ children }: { children: React.ReactNod
     await saveApprovedDocument(approved);
     await clearWorkingDocument();
     setDocument(null);
+    await refreshArchive();
+  };
+
+  const resetWorkingDocument = async () => {
+    await clearWorkingDocument();
+    setDocument(null);
+    setError(null);
   };
 
   const value = useMemo<WorkingDocumentState>(
@@ -113,12 +127,14 @@ export function WorkingDocumentProvider({ children }: { children: React.ReactNod
       document,
       error,
       hasHydrated,
+      archivedDocuments,
       uploadFile,
       retrySection,
       setSectionKorean,
       approveDocument,
+      resetWorkingDocument,
     }),
-    [status, document, error, hasHydrated]
+    [status, document, error, hasHydrated, archivedDocuments]
   );
 
   return <WorkingDocumentContext value={value}>{children}</WorkingDocumentContext>;

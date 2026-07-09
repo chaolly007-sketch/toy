@@ -19,15 +19,25 @@ function loadFixtureFile() {
 }
 
 function TestConsumer() {
-  const { document, hasHydrated, uploadFile, setSectionKorean, approveDocument } = useWorkingDocument();
+  const {
+    document,
+    hasHydrated,
+    archivedDocuments,
+    uploadFile,
+    setSectionKorean,
+    approveDocument,
+    resetWorkingDocument,
+  } = useWorkingDocument();
   const firstTextSection = document?.sections.find((s) => s.kind === "text");
 
   return (
     <div>
       <span data-testid="hydrated">{hasHydrated ? "yes" : "no"}</span>
       <span data-testid="has-document">{document ? "yes" : "no"}</span>
+      <span data-testid="archive-count">{archivedDocuments.length}</span>
       <button onClick={() => void uploadFile(loadFixtureFile())}>upload</button>
       <button onClick={() => void approveDocument({ region: "eu", type: "standard" })}>approve</button>
+      <button onClick={() => void resetWorkingDocument()}>reset</button>
       {firstTextSection && (
         <>
           <span data-testid="ko-body">{firstTextSection.koBody}</span>
@@ -100,5 +110,61 @@ describe("WorkingDocumentProvider persistence", () => {
       tags: { region: "eu", type: "standard" },
     });
     expect(await loadWorkingDocument()).toBeNull();
+  });
+
+  it("keeps the approved document in the archive across a remount", async () => {
+    const user = userEvent.setup();
+    const { unmount } = render(
+      <WorkingDocumentProvider>
+        <TestConsumer />
+      </WorkingDocumentProvider>
+    );
+
+    await waitFor(() => expect(screen.getByTestId("hydrated")).toHaveTextContent("yes"));
+    await user.click(screen.getByRole("button", { name: "upload" }));
+    await waitFor(() => expect(screen.getByTestId("has-document")).toHaveTextContent("yes"));
+    await user.click(screen.getByRole("button", { name: "approve" }));
+    await waitFor(() => expect(screen.getByTestId("archive-count")).toHaveTextContent("1"));
+
+    unmount();
+
+    render(
+      <WorkingDocumentProvider>
+        <TestConsumer />
+      </WorkingDocumentProvider>
+    );
+
+    await waitFor(() => expect(screen.getByTestId("archive-count")).toHaveTextContent("1"));
+    expect(screen.getByTestId("has-document")).toHaveTextContent("no");
+  });
+
+  it("지우기 removes the in-progress document from screen and storage, leaving the archive untouched", async () => {
+    const user = userEvent.setup();
+    const { unmount } = render(
+      <WorkingDocumentProvider>
+        <TestConsumer />
+      </WorkingDocumentProvider>
+    );
+
+    await waitFor(() => expect(screen.getByTestId("hydrated")).toHaveTextContent("yes"));
+    await user.click(screen.getByRole("button", { name: "upload" }));
+    await waitFor(() => expect(screen.getByTestId("has-document")).toHaveTextContent("yes"));
+
+    await user.click(screen.getByRole("button", { name: "reset" }));
+    await waitFor(() => expect(screen.getByTestId("has-document")).toHaveTextContent("no"));
+
+    const { loadWorkingDocument } = await import("@/services/document-store");
+    expect(await loadWorkingDocument()).toBeNull();
+
+    unmount();
+
+    render(
+      <WorkingDocumentProvider>
+        <TestConsumer />
+      </WorkingDocumentProvider>
+    );
+
+    await waitFor(() => expect(screen.getByTestId("hydrated")).toHaveTextContent("yes"));
+    expect(screen.getByTestId("has-document")).toHaveTextContent("no");
   });
 });

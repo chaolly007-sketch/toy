@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { BadgeCheck } from "lucide-react";
+import { BadgeCheck, Trash2 } from "lucide-react";
 import { WorkingDocumentProvider } from "@/components/regdoc/working-document-provider";
 import { useWorkingDocument } from "@/hooks/use-working-document";
 import { UploadDropzone } from "@/components/regdoc/upload-dropzone";
@@ -9,29 +9,44 @@ import { SourceColumn } from "@/components/regdoc/source-column";
 import { TargetColumn } from "@/components/regdoc/target-column";
 import { ExtractionSummaryBar } from "@/components/regdoc/extraction-summary";
 import { ApproveDialog } from "@/components/regdoc/approve-dialog";
+import { ArchiveList } from "@/components/regdoc/archive-list";
 import { Button } from "@/components/ui/button";
 import { countUntranslated } from "@/lib/translation-status";
 
 function RegDocScreen() {
-  const { document, retrySection, setSectionKorean, approveDocument } = useWorkingDocument();
+  const {
+    document,
+    archivedDocuments,
+    retrySection,
+    setSectionKorean,
+    approveDocument,
+    resetWorkingDocument,
+  } = useWorkingDocument();
   const [approveOpen, setApproveOpen] = useState(false);
 
   if (!document) {
     return (
-      <main className="mx-auto max-w-6xl p-6">
+      <main className="mx-auto max-w-6xl space-y-8 p-6">
         <UploadDropzone />
+        <ArchiveList documents={archivedDocuments} />
       </main>
     );
   }
 
   return (
     <main className="mx-auto max-w-7xl space-y-4 p-6">
-      <div className="flex items-center justify-between">
+      <div className="flex items-center justify-between gap-2">
         <ExtractionSummaryBar summary={document.extractionSummary} />
-        <Button onClick={() => setApproveOpen(true)}>
-          <BadgeCheck data-icon="inline-start" />
-          승인…
-        </Button>
+        <div className="flex items-center gap-2">
+          <Button variant="outline" onClick={() => void resetWorkingDocument()}>
+            <Trash2 data-icon="inline-start" />
+            지우기
+          </Button>
+          <Button onClick={() => setApproveOpen(true)}>
+            <BadgeCheck data-icon="inline-start" />
+            승인…
+          </Button>
+        </div>
       </div>
       <div className="grid grid-cols-2 gap-4">
         <SourceColumn document={document} />
